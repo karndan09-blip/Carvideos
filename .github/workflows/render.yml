@@ -1,31 +1,62 @@
-name: Car Video Renderer
+name: Render car video
 
 on:
   workflow_dispatch:
+    inputs:
+      scenes:
+        description: 'JSON array of scenes from n8n. Each scene: {"title": "...", "img": "...", "say": "..."}'
+        required: true
+        type: string
+
+permissions:
+  contents: write
 
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.12'
 
-      - name: Install tools
+      - name: Install ffmpeg, fonts and Edge TTS
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core
           pip install edge-tts
 
-      - name: Render video
+      - name: Validate scenes input
         env:
-          SCENES: '[{"img":"BMW M5","say":"आज हम बीएमडब्ल्यू की बात करेंगे।","title":"BMW M5"}]'
+          SCENES: ${{ inputs.scenes }}
+        run: |
+          python - <<'PY'
+          import json, os
+          scenes = json.loads(os.environ["SCENES"])
+          assert isinstance(scenes, list) and scenes, "scenes must be a non-empty JSON array"
+          for i, s in enumerate(scenes, 1):
+              for k in ("title", "img", "say"):
+                  assert s.get(k), f"scene {i} is missing '{k}'"
+          words = sum(len(s["say"].split()) for s in scenes)
+          print(f"{len(scenes)} scenes, {words} narration words, about {words/130:.1f} minutes of speech")
+          PY
+
+      - name: Render video (Hindi voice, images, subtitles)
+        env:
+          SCENES: ${{ inputs.scenes }}
           VOICE: hi-IN-SwaraNeural
         run: python render.py
 
-      - uses: actions/upload-artifact@v4
+      - name: Publish video as a GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Car-Video
-          path: out/
+          tag_name: video-${{ github.run_id }}
+          name: Car video ${{ github.run_id }}
+          body_path: out/credits.txt
+          files: |
+            out/car_video.mp4
+            out/credits.txt
