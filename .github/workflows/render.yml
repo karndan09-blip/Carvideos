@@ -2,9 +2,30 @@ name: Car Video Renderer
 
 on:
   workflow_dispatch:
-    inputs:
-      scenes:
-        description: "Video scenes JSON"
-        required: true
-        type: string
-        default: '[{"img":"BMW M5","say":"नमस्कार दोस्तों। आज हम बात करेंगे बी एम डब्ल्यू एम फाइव की शानदार डिजाइन और परफॉर्मेंस के बारे में।","title":"BMW M5 Review
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core
+          pip install edge-tts
+
+      - name: Render video
+        env:
+          SCENES: '[{"img":"BMW M5","say":"आज हम बीएमडब्ल्यू की बात करेंगे।","title":"BMW M5"}]'
+          VOICE: hi-IN-SwaraNeural
+        run: python render.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Car-Video
+          path: out/
