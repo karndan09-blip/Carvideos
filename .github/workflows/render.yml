@@ -2,43 +2,9 @@ name: Car Video Renderer
 
 on:
   workflow_dispatch:
-
-permissions:
-  contents: read
-
-jobs:
-  render:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install FFmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-
-      - name: Install dependencies
-        run: |
-          pip install edge-tts requests pillow moviepy
-          if [ -f requirements.txt ]; then
-            pip install -r requirements.txt
-          fi
-
-      - name: Render video
-        run: |
-          mkdir -p voices output
-          python render.py
-
-      - name: Upload video
-        uses: actions/upload-artifact@v4
-        with:
-          name: Car-Video
-          path: "**/*.mp4"
-          if-no-files-found: error
+    inputs:
+      scenes:
+        description: "Video scenes JSON"
+        required: true
+        type: string
+        default: '[{"img":"BMW M5","say":"नमस्कार दोस्तों। आज हम बात करेंगे बी एम डब्ल्यू एम फाइव की शानदार डिजाइन और परफॉर्मेंस के बारे में।","title":"BMW M5 Review
